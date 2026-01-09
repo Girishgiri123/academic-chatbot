@@ -1,0 +1,176 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College FAQ Chatbot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div>
+                    <h1>🎓 College FAQ Chatbot</h1>
+                    <p>Welcome, {{ user.full_name }}! ({{ user.role|title }})</p>
+                </div>
+                <div class="user-menu">
+                    <span class="username">{{ user.username }}</span>
+                    <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+                </div>
+            </div>
+        </header>
+
+        <div class="chat-container">
+            <div class="chat-box" id="chatBox">
+                <div class="bot-message">
+                    <div class="message-content">
+                        <strong>Welcome to College FAQ Chatbot!</strong><br><br>
+                        Hello {{ user.full_name }}! I can help you with information about:<br>
+                        • College timings and schedules<br>
+                        • Exam and academic information<br>
+                        • Fees and payments<br>
+                        • Library and facilities<br>
+                        • Placement and internships<br>
+                        • And much more!<br><br>
+                        How can I assist you today?
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <input type="text" id="userInput" placeholder="Ask your college-related question..." autocomplete="off">
+                <button id="sendButton">Send</button>
+            </div>
+
+            <div class="suggestions">
+                <p>Quick Questions:</p>
+                <div class="suggestion-chips">
+                    <button class="suggestion-chip" data-question="What are the college timings?">College Timings</button>
+                    <button class="suggestion-chip" data-question="When are exams conducted?">Exam Schedule</button>
+                    <button class="suggestion-chip" data-question="How do I pay my tuition fees?">Fee Payment</button>
+                    <button class="suggestion-chip" data-question="What is the minimum attendance required?">Attendance Policy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Chatbot {
+            constructor() {
+                this.chatBox = document.getElementById('chatBox');
+                this.userInput = document.getElementById('userInput');
+                this.sendButton = document.getElementById('sendButton');
+                this.sessionId = this.generateSessionId();
+                
+                this.initializeEventListeners();
+            }
+            
+            generateSessionId() {
+                return 'session_' + Math.random().toString(36).substr(2, 9);
+            }
+            
+            initializeEventListeners() {
+                this.sendButton.addEventListener('click', () => this.sendMessage());
+                this.userInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.sendMessage();
+                    }
+                });
+                
+                // Suggestion chips
+                document.querySelectorAll('.suggestion-chip').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        this.userInput.value = e.target.getAttribute('data-question');
+                        this.sendMessage();
+                    });
+                });
+            }
+            
+            async sendMessage() {
+                const message = this.userInput.value.trim();
+                if (!message) return;
+                
+                // Add user message to chat
+                this.addMessage(message, 'user');
+                this.userInput.value = '';
+                
+                // Show typing indicator
+                this.showTypingIndicator();
+                
+                try {
+                    const response = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            message: message,
+                            session_id: this.sessionId
+                        })
+                    });
+                    
+                    if (response.status === 401) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    
+                    const data = await response.json();
+                    this.hideTypingIndicator();
+                    
+                    if (data.response) {
+                        this.addMessage(data.response, 'bot');
+                    } else {
+                        this.addMessage('Sorry, I encountered an error. Please try again.', 'bot');
+                    }
+                    
+                } catch (error) {
+                    this.hideTypingIndicator();
+                    this.addMessage('Sorry, I cannot connect to the server right now. Please check your connection.', 'bot');
+                }
+            }
+            
+            addMessage(message, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = sender + '-message';
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = message;
+                
+                messageDiv.appendChild(contentDiv);
+                this.chatBox.appendChild(messageDiv);
+                
+                // Scroll to bottom
+                this.chatBox.scrollTop = this.chatBox.scrollHeight;
+            }
+            
+            showTypingIndicator() {
+                const typingDiv = document.createElement('div');
+                typingDiv.className = 'bot-message typing-indicator';
+                typingDiv.id = 'typingIndicator';
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.innerHTML = 'Typing<span>.</span><span>.</span><span>.</span>';
+                
+                typingDiv.appendChild(contentDiv);
+                this.chatBox.appendChild(typingDiv);
+                this.chatBox.scrollTop = this.chatBox.scrollHeight;
+            }
+            
+            hideTypingIndicator() {
+                const typingIndicator = document.getElementById('typingIndicator');
+                if (typingIndicator) {
+                    typingIndicator.remove();
+                }
+            }
+        }
+        
+        // Initialize chatbot when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new Chatbot();
+        });
+    </script>
+</body>
+</html>

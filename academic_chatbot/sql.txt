@@ -1,0 +1,24 @@
+USE academic_chatbot;
+
+-- Create users table for authentication
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    role ENUM('student', 'faculty', 'admin') DEFAULT 'student',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT TRUE
+);
+
+-- Update chat_history to include user_id
+ALTER TABLE chat_history 
+ADD COLUMN user_id INT,
+ADD FOREIGN KEY (user_id) REFERENCES users(id);
+
+-- Insert sample users
+INSERT INTO users (username, email, password, full_name, role) VALUES
+('student1', 'student1@college.edu', 'password123', 'Rahul Sharma', 'student'),
+('faculty1', 'professor@college.edu', 'password123', 'Dr. Smith', 'faculty'),
+('admin1', 'admin@college.edu', 'password123', 'Admin User', 'admin');
